@@ -14,6 +14,7 @@ from safetensors.torch import load_file
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import graphs
 from heads import Heads
+from webgpu import export_webgpu
 
 SUFFIX = {"fp16": "_fp16", "q8": "_q8"}
 
@@ -67,6 +68,7 @@ def main():
     if "q8" in a.variants:
         t0 = time.time()
         quantize(step, str(out / "step_q8.onnx"))
+        export_webgpu(out)
         print(f"step_q8 in {time.time() - t0:.1f} s", flush=True)
 
 
