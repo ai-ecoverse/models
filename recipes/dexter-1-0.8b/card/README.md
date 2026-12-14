@@ -77,8 +77,10 @@ patching on the GPU:
   down), `heatmap` f32 `[1, L]`.
 
 The host masks right click and both scrolls while the left button is held, takes the argmax gesture and plays it as
-4 cursor rows 33 ms apart, from the second frame after the one it read. `host/dexter.js` implements all of it and
-the client loop of the authors' player.
+4 cursor rows 33 ms apart. Like the authors' player, it starts a step on the first control frame that has not been
+played once the answer arrives (or when the previous step ends), not at a fixed offset from the frame it read; the
+`action_offset` of 2 only sets when the next step is requested. `host/dexter.js` implements all of it and the
+client loop of the authors' player.
 
 The decoder uses com.microsoft `LinearAttention`, `LinearAttentionGate`, `CausalConvWithState`, `GatedRMSNorm`,
 `RotaryEmbedding` and `SkipSimplifiedLayerNormalization`; it needs onnxruntime 1.31 or newer (web, node or Python).

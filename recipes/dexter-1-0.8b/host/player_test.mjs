@@ -38,4 +38,14 @@ for (const [name, gesture, want] of cases) {
     assert.equal(m.y, 400);
   }
 }
+{
+  const m = mouse();
+  const p = new Player(m);
+  for (let f = 0; f <= 10; f++) p.tick(f);
+  p.takeStep(rows(2), 10, 10);
+  assert.equal(p.steps[p.steps.length - 1].start, 11, 'a fast answer starts on the next unplayed frame, as in the authors\' StepPlayer');
+  assert.equal(p.requestAfter, 13, 'the next request comes rows - action_offset frames after the start');
+  p.tick(11);
+  assert.deepEqual(m.events, ['leftDown']);
+}
 console.log(`player: ${cases.length * 2} scheduling cases play every row`);
