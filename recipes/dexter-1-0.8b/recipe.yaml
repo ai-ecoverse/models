@@ -1,0 +1,22 @@
+name: dexter-1-0.8b
+summary: "Dexter-1 0.8B by Steelman Labs: vision and step graphs for WebGPU, with a JavaScript reference client"
+runner: ubuntu-latest
+timeout: 120
+python: "3.13"
+source:
+  repo: SteelmanLabs/Dexter-1-0.8B
+  revision: 96ffac45378292ec2ec1eb1964e5667a7edd8b10
+code:
+  repo: Steelman-Labs/dexter
+  revision: 44f64b0578c2575e208f664dd043b71c358b9948
+base:
+  repo: Hcompany/Holo-3.1-0.8B
+  revision: 72da4c53b351eb60e10a7022279019633c479292
+variants:
+  - fp16
+  - q8
+target:
+  repo: ai-ecoverse/Dexter-1-0.8B-ONNX
+  path: ""
+publish: true
+ortllama: none
