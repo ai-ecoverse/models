@@ -24,7 +24,11 @@ def main():
     for f in ("LICENSE", "model_settings.json"):
         shutil.copy(os.path.join(a.src, f), os.path.join(a.out, f))
     shutil.copy(os.path.join(a.src, "pretrained_model", "config.json"), os.path.join(a.out, "policy_config.json"))
-    shutil.copy(os.path.join(a.recipe, "host", "dexter.js"), os.path.join(a.out, "host", "dexter.js"))
+    clients = ["dexter.js"]
+    if "q8" in a.variants:
+        clients.extend(["webgpu.js", "kernels.js", "decoder.js", "vision.js", "heads.js", "webgpu_check.js"])
+    for filename in clients:
+        shutil.copy(os.path.join(a.recipe, "host", filename), os.path.join(a.out, "host", filename))
     with safe_open(os.path.join(a.src, "pretrained_model", "model.safetensors"), "np") as f:
         table = f.get_slice(EMBED)
         rows, hidden = table.get_shape()

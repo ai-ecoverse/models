@@ -20,6 +20,7 @@ def fixtures(refs, out):
             np.ascontiguousarray(c["frames"][k]).tofile(os.path.join(out, f"case_{i}_frame{k}.bin"))
         w, h = (int(v) for v in c["size"])
         meta.append(dict(case=i, width=w, height=h, task=str(c["task"]) if "task" in c else None,
+                         pointer=c["ref_pointer"].tolist(), gesture=int(c["ref_decision"]), status=int(np.argmax(c["ref_status"])),
                          states=c["states_raw"].tolist(), times=c["times"].tolist()))
     return meta
 

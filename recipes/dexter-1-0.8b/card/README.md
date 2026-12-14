@@ -18,8 +18,7 @@ tags:
 
 Dexter-1 0.8B by Steelman Labs (Hugging Face: __SOURCE_REPO__, revision `__SOURCE_REVISION__`) is a
 vision-language-action model that drives a mouse cursor from one short instruction. This repository holds it as
-ONNX graphs that run in a browser tab with onnxruntime-web on WebGPU, plus a JavaScript reference client for the
-host side. The authors' own server and client (GitHub: Steelman-Labs/dexter) are not needed.
+ONNX graphs that run in a browser tab with onnxruntime-web on WebGPU. The JavaScript client also has a standalone WebGPU path for Q8. The authors' own server and client (GitHub: Steelman-Labs/dexter) are not needed.
 
 Dexter-1 controls a cursor. Run it only against screens you are willing to have clicked: a sandboxed page, a
 virtual desktop, or a VM.
@@ -85,16 +84,55 @@ client loop of the authors' player.
 The decoder uses com.microsoft `LinearAttention`, `LinearAttentionGate`, `CausalConvWithState`, `GatedRMSNorm`,
 `RotaryEmbedding` and `SkipSimplifiedLayerNormalization`; it needs onnxruntime 1.31 or newer (web, node or Python).
 
+## Standalone WebGPU
+
+`host/webgpu.js` runs the Q8 model directly in WebGPU. It uses the same full-resolution inputs and the same
+weights as the ONNX graphs. `onnx/webgpu.json` indexes both `.onnx_data` files and contains the small inline weights.
+Keep the index and data files from the same export together.
+
+Serve the export over HTTPS or loopback with HTTP byte ranges enabled for the embedding table. In a browser
+module, use the processor's tokenizer and the same frames, instruction and history as above.
+
+```js
+import { Tokenizer } from '@huggingface/tokenizers';
+import { DexterWebGPU } from './host/webgpu.js';
+
+const json = async name => (await fetch('./processor/' + name + '.json')).json();
+const tokenizer = new Tokenizer(await json('tokenizer'), await json('tokenizer_config'));
+const model = await DexterWebGPU.load('./onnx/', tokenizer);
+const prediction = await model.predict({ frames, width, height, task, states, times });
+```
+
+Pass two RGBA byte arrays, oldest first, and 60 rows of `[x, y, left, right, scroll]` with timestamps in seconds.
+The result includes `pointer`, `gestureName`, status probabilities, `verdict`, the heatmap and four action `rows`.
+Await each prediction before the next one and call `model.release()` when done.
+
+This path requires `Float16Array`, `shader-f16`, subgroups that can reduce a 32-thread workgroup, and at least
+ten storage bindings per shader stage. Use the ONNX graphs on devices that lack these capabilities. The client
+expands Q8 matrices to fp16 once at load time (fp32 for the pointer projections), trading about 0.5 GiB of
+extra GPU weight storage for faster steps. It reuses vision pipelines and bindings for the current capture size.
+It recomputes all tokens and recurrent states on every request.
+
 ## Speed
 
-One step at 1280x800 in Chrome 158 on an Apple M4 Max, onnxruntime-web 1.31.1, WebGPU, median of 15:
+Chrome 158 on an Apple M4 Max, 1280×800 synthetic form, 896×544 frame and 672×672 crop. Each entry is
+the median of 15 warm sequential predictions from RGBA input through the final CPU decision, with cached
+embedding rows. No experimental WebGPU flags were enabled.
 
-| | Time |
+| Q8 path | Time per step |
 | --- | --: |
-| q8 (vision fp16, decoder q8), end to end in the page | 346 ms |
-| of which vision | about 150 ms |
-| of which decoder and heads | about 195 ms |
-| the same machine, the authors' MLX server path (bf16) | 223 ms |
+| onnxruntime-web 1.31.1 | 356 ms |
+| Standalone WebGPU | 214 ms |
+| Authors' MLX server path on the same machine (bf16, separate run) | 223 ms |
+
+To repeat the browser check after conversion, serve the recipe's `fixtures/` directory on the same origin.
+The checker compares all eight synthetic cases with PyTorch, requires a maximum pointer error of 3 pixels
+and exact gesture and status agreement, then times 15 predictions on the first case.
+
+```js
+import { checkWebGPU } from './host/webgpu_check.js';
+const { rows, times, median_ms } = await checkWebGPU(model, './fixtures/');
+```
 
 ## Parity
 

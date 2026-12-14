@@ -22,7 +22,7 @@ mkdir -p fixtures js
 $P "$RECIPE_DIR/host_check.py" --refs refs --fixtures fixtures --summary "$RESULTS/reference.json"
 rm -rf host
 cp -R "$RECIPE_DIR/host" host
-(cd host && npm ci --silent --no-audit --no-fund && node player_test.mjs && node check.mjs "$WORK/fixtures" "$WORK/src/processor" "$WORK/js")
+(cd host && npm ci --silent --no-audit --no-fund && node player_test.mjs && node webgpu_test.mjs && node check.mjs "$WORK/fixtures" "$WORK/src/processor" "$WORK/js")
 $P "$RECIPE_DIR/host_check.py" --refs refs --js js --out "$RESULTS/host.json"
 
 $P "$RECIPE_DIR/assemble.py" --src src --out "$OUT" --recipe "$RECIPE_DIR" --variants $RECIPE_VARIANTS
