@@ -601,7 +601,7 @@ export class Player {
     this.lastTicked = -1;
   }
   takeStep(rows, readFrame, frame) {
-    const start = Math.max(frame, ...this.steps.map((s) => s.start + s.rows.length));
+    const start = Math.max(frame, this.lastTicked + 1, ...this.steps.map((s) => s.start + s.rows.length));
     const step = { start, rows, first: readFrame + this.c.actionOffset, read: readFrame };
     this.steps = this.steps.filter((s) => s.start + s.rows.length > frame).concat([step]);
     this.awaiting = false;
